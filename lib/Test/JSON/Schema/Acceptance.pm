@@ -855,6 +855,19 @@ JSON-encodes a data structure in a format suitable for human view, used for prin
 
 Provides access to the object that provides the L</json_prettyprint> method.
 
+=head1 BUNDLED TEST FILES
+
+This distribution bundles test data from a different source, namely
+L<https://github.com/json-schema-org/JSON-Schema-Test-Suite>.
+All copyright and restrictions from that source are preserved; changes to the test data should be
+directed there, rather than to this distribution.
+
+Separate distribution of this test data, or alterations of this distribution's bundled data, is
+strictly prohibited. In particular, packagers for operating system distributions B<MUST NOT> alter
+the bundled data, as downstream users depend on a particular version of the test data and may not
+properly install if this data is altered. Additionally, the F<LICENSE> file that accompanies this
+data B<must not> be altered or removed.
+
 =head1 SUPPORT
 
 You can also find me on the L<JSON Schema Slack server|https://json-schema.slack.com> and L<OpenAPI Slack
