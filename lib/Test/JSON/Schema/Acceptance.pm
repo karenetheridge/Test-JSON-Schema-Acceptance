@@ -268,7 +268,7 @@ sub acceptance {
             }
             $options->{todo_tests}->@*;
 
-        my $result = $self->_run_test($one_file, $test_group, $test, $options);
+        my $result = $self->_run_test($one_file->{file}, $test_group, $test, $options);
         $result = 0 if $schema_fails;
 
         ++$results{ $result ? 'pass' : $todo ? 'todo_fail' : 'fail' };
@@ -297,8 +297,8 @@ sub acceptance {
   $ctx->release;
 }
 
-sub _run_test ($self, $one_file, $test_group, $test, $options) {
-  my $test_name = $one_file->{file}.': "'.$test_group->{description}.'" - "'.$test->{description}.'"';
+sub _run_test ($self, $filename, $test_group, $test, $options) {
+  my $test_name = $filename.': "'.$test_group->{description}.'" - "'.$test->{description}.'"';
 
   my $pass; # ignores TODO status
 
