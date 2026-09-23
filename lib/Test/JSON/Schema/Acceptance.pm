@@ -299,6 +299,7 @@ sub acceptance {
 
 sub _run_test ($self, $filename, $test_group, $test, $options) {
   my $test_name = $filename.': "'.$test_group->{description}.'" - "'.$test->{description}.'"';
+  my ($schema, $data) = ($test_group->{schema}, $test->{data});
 
   my $pass; # ignores TODO status
 
@@ -306,15 +307,13 @@ sub _run_test ($self, $filename, $test_group, $test, $options) {
     sub {
       my ($result_bool, $result, $schema_before, $data_before, $schema_after, $data_after);
       try {
-        ($schema_before, $data_before) = map $self->json_serialize($_),
-          $test_group->{schema}, $test->{data};
+        ($schema_before, $data_before) = map $self->json_serialize($_), $schema, $data;
 
         ($result_bool, $result) = $options->{validate_data}
-          ? $options->{validate_data}->($test_group->{schema}, $test->{data})
-          : $options->{validate_json_string}->($test_group->{schema}, $self->json_serialize($test->{data}));
+          ? $options->{validate_data}->($schema, $data)
+          : $options->{validate_json_string}->($schema, $self->json_serialize($data));
 
-        ($schema_after, $data_after) = map $self->json_serialize($_),
-          $test_group->{schema}, $test->{data};
+        ($schema_after, $data_after) = map $self->json_serialize($_), $schema, $data;
 
         my $ctx = Test2::API::context;
 
@@ -322,9 +321,9 @@ sub _run_test ($self, $filename, $test_group, $test, $options) {
         my $expected = $test->{valid} ? 'true' : 'false';
         if ($result_bool xor $test->{valid}) {
           $ctx->fail('evaluation result is incorrect', 'expected '.$expected.'; got '.($result_bool ? 'true' : 'false'));
-          $ctx->${ $self->verbose ? \'diag' : \'note' }('schema: '.$self->json_prettyprint($test_group->{schema}));
-          $ctx->${ $self->verbose ? \'diag' : \'note' }('data: '.$self->json_prettyprint($test->{data})
-            .(ref $test->{data} ? 'reference to '.ref $test->{data} : ''));
+          $ctx->${ $self->verbose ? \'diag' : \'note' }('schema: '.$self->json_prettyprint($schema));
+          $ctx->${ $self->verbose ? \'diag' : \'note' }('data: '.$self->json_prettyprint($data)
+            .(ref $data ? 'reference to '.ref $data : ''));
 
           # for backwards compatibility, if only one value is returned, it might be possible to
           # jsonify it to access the full results
@@ -336,8 +335,8 @@ sub _run_test ($self, $filename, $test_group, $test, $options) {
           $pass = 1;
         }
 
-        my @mutated_data_paths = $self->_mutation_check($test->{data});
-        my @mutated_schema_paths = $self->_mutation_check($test_group->{schema});
+        my @mutated_data_paths = $self->_mutation_check($data);
+        my @mutated_schema_paths = $self->_mutation_check($schema);
 
         # string check   path check    behaviour
         #            0            0    ::is(), and note. $pass = 0
