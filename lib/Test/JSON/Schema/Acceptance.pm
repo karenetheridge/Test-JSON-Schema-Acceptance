@@ -448,7 +448,9 @@ sub _json_encoder { shift->_json_prettyprinter(@_) }
 sub json_encoder { shift->_json_prettyprinter(@_) }
 
 # see JSON::MaybeXS::is_bool
-my $json_bool = InstanceOf[qw(JSON::XS::Boolean Cpanel::JSON::XS::Boolean JSON::PP::Boolean)];
+my $json_bool_type = InstanceOf[qw(JSON::XS::Boolean Cpanel::JSON::XS::Boolean JSON::PP::Boolean)];
+
+my $schema_type = $json_bool_type|HashRef;
 
 has _test_data => (
   is => 'lazy',
@@ -459,13 +461,13 @@ has _test_data => (
              # specification => Optional[Str],
              description => Str,
              comment => Optional[Str],
-             schema => $json_bool|HashRef,
+             schema => $schema_type,
              tests => ArrayRef[Dict[
                # id => Optional[Str],
                data => Any,
                description => Str,
                comment => Optional[Str],
-               valid => $json_bool,
+               valid => $json_bool_type,
                Slurpy[Any],
              ]],
              Slurpy[Any],
