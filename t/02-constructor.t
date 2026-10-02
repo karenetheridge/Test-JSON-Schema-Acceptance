@@ -25,6 +25,17 @@ is(
   '"specification" defaults to latest draft'
 );
 
+cmp_result(
+  Test::JSON::Schema::Acceptance->new->submodule_status,
+  !-f 'share/submodule_status' ? {}
+    : {
+      commit => re(qr/^[[:xdigit:]]{40} \(Test-JSON-Schema-Acceptance-\d+\.[0-9]{3}-[0-9]+-g[[:xdigit:]]{8}\)\z/a),
+      url => '/Volumes/chambord/Users/ether/git/JSON-Schema-Test-Suite.git',
+    },
+  '"submodule_status" returns correct value for current environment ('.
+    (!-f 'share/submodule_status' ? 'in git' : 'in shipped dist').')',
+);
+
 is(
   Test::JSON::Schema::Acceptance->new(specification => 'latest')->specification,
   'draft2020-12',

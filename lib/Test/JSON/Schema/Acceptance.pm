@@ -507,6 +507,28 @@ sub _build__test_data ($self) {
   ];
 }
 
+has submodule_status => (
+  is => 'ro',
+  isa => Dict[]|Dict[commit => Str, url => Str],
+  lazy => 1,
+  default => sub ($self) {
+    my $submodule_status = path(dist_dir('Test-JSON-Schema-Acceptance'), 'submodule_status');
+    if ($submodule_status->exists and $submodule_status->parent->subsumes($self->test_dir)) {
+      chomp(my ($commit, $url) = $submodule_status->lines);
+      return {
+        commit => $commit,
+        url => $url,
+      };
+    }
+    elsif ($self->test_dir eq $self->_build_test_dir and not -d '.git') {
+      die 'submodule_status file is missing - packaging error? cannot continue';
+    }
+    else {
+      return +{};
+    }
+  },
+);
+
 sub _build_results_text ($self) {
   my @lines;
   sub _pad ($s, $rest) { sprintf('%-29s', $s) . $rest }
@@ -516,15 +538,9 @@ sub _build_results_text ($self) {
   my $test_dir = $self->test_dir;
   my $orig_dir = $self->_build_test_dir;
 
-  my $submodule_status = path(dist_dir('Test-JSON-Schema-Acceptance'), 'submodule_status');
-  if ($submodule_status->exists and $submodule_status->parent->subsumes($self->test_dir)) {
-    chomp(my ($commit, $url) = $submodule_status->lines);
-    push @lines, _pad('with commit:', $commit);
-    push @lines, _pad('from repository:', $url);
-  }
-  elsif ($test_dir eq $orig_dir and not -d '.git') {
-    die 'submodule_status file is missing - packaging error? cannot continue';
-  }
+  my $submodule_status = $self->submodule_status;
+  push @lines, _pad('with commit:', $submodule_status->{commit}) if $submodule_status->{commit};
+  push @lines, _pad('from repository:', $submodule_status->{url}) if $submodule_status->{url};
 
   push @lines, _pad('specification version:', $self->specification//'unknown');
 
