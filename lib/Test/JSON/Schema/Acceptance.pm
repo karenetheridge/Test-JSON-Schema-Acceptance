@@ -71,7 +71,14 @@ has test_dir => (
   builder => '_build_test_dir',
   predicate => '_has_test_dir',
 );
-sub _build_test_dir { path(dist_dir('Test-JSON-Schema-Acceptance'), 'tests', $_[0]->specification) };
+sub _build_test_dir ($self) {
+  # share/ is built from the JSON-Schema-Test-Suite repository via a git submodule
+  # legacy format (JSTS commits up to 245a45ab): <share>/tests/<version>
+  # unify format (JSTS commits thereafter): <share>/validation/tests
+  my $share_dir = path(dist_dir('Test-JSON-Schema-Acceptance'));
+  my $unify = $share_dir->child(qw(validation tests));
+  return $unify->is_dir ? $unify : $share_dir->child('tests', $self->specification);
+};
 
 # this comes from the remotes/ directory in the JSON-Schema-Test-Suite repository
 has additional_resources => (
@@ -512,6 +519,7 @@ has submodule_status => (
   isa => Dict[]|Dict[commit => Str, url => Str],
   lazy => 1,
   default => sub ($self) {
+    die 'no test_dir defined yet' if not $self->_has_test_dir;
     my $submodule_status = path(dist_dir('Test-JSON-Schema-Acceptance'), 'submodule_status');
     if ($submodule_status->exists and $submodule_status->parent->subsumes($self->test_dir)) {
       chomp(my ($commit, $url) = $submodule_status->lines);
@@ -520,7 +528,7 @@ has submodule_status => (
         url => $url,
       };
     }
-    elsif ($self->test_dir eq $self->_build_test_dir and not -d '.git') {
+    elsif (not -d '.git' and $self->test_dir eq $self->_build_test_dir) {
       die 'submodule_status file is missing - packaging error? cannot continue';
     }
     else {
