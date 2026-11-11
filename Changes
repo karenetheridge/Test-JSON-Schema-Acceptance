@@ -1,6 +1,8 @@
 Revision history for Test-JSON-Schema-Acceptance
 
 {{$NEXT}}
+        - updated test suite:
+          https://github.com/json-schema-org/JSON-Schema-Test-Suite/compare/245a45abc90190c0bff04d97e6d2b541b4bb9f12...e2a68a15cd490750fd6b95e604e4054d7d978d1f
 
 1.041     2026-11-10 03:00:31Z
         - updated test suite:
