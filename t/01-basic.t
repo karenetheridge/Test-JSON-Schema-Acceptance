@@ -22,10 +22,6 @@ BEGIN {
 };
 
 use Test2::API 'intercept';
-use Test2::V0 qw(!bag !bool), -no_pragmas => 1;
-use if $ENV{AUTHOR_TESTING}, 'Test2::Warnings';
-use Test::Deep qw(!array !hash);;
-
 use Test::File::ShareDir -share => { -dist => { 'Test-JSON-Schema-Acceptance' => 'share' } };
 use Test::JSON::Schema::Acceptance;
 use lib 't/lib';
