@@ -29,8 +29,8 @@ use Types::Standard 1.016003 qw(Str InstanceOf ArrayRef HashRef Dict Any HasMeth
 use Types::Common::Numeric 'PositiveOrZeroInt';
 use Path::Tiny 0.069;
 use List::Util 1.33 qw(max sum0);
-use if "$]" < 5.041010, 'List::Util' => 'any';
-use if "$]" >= 5.041010, experimental => 'keyword_any';
+use if "$]" < 5.041010, 'List::Util' => qw(all any);
+use if "$]" >= 5.041010, experimental => qw(keyword_all keyword_any);
 use Git::Wrapper;
 use B;
 use namespace::clean;
@@ -141,6 +141,16 @@ sub BUILD ($self, @) {
   -d $self->test_dir or die 'test_dir does not exist: '.$self->test_dir;
 }
 
+my %specification_versions = (
+  draft3 => '3',
+  draft4 => '4',
+  draft6 => '6',
+  draft7 => '7',
+  'draft2019-09' => 2019,
+  'draft2020-12' => 2020,
+  proposal => '9999',
+);
+
 sub acceptance {
   my $self = shift;
   my $options = +{ ref $_[0] eq 'CODE' ? (validate_json_string => @_) : @_ };
@@ -232,6 +242,9 @@ sub acceptance {
               and not $o->{test_description}
           }
           $options->{skip_tests}->@*;
+
+      next if exists $test_group->{compatibility}
+        and not $self->compatible($self->specification, $test_group->{compatibility});
 
       my $schema_fails;
       if ($self->test_schemas) {
@@ -470,6 +483,7 @@ has _test_data => (
              # specification => Optional[Str],
              description => Str,
              comment => Optional[Str],
+             compatibility => Optional[Str->where('/^(?:<=|=)?[0-9]+(?:,(?:<=|=)?[0-9]+)*\z/')],
              schema => $schema_type,
              tests => ArrayRef[Dict[
                # id => Optional[Str],
@@ -594,6 +608,32 @@ sub _build_results_text ($self) {
   return join("\n", @lines, '');
 }
 
+# given a JSON Schema specification version string (one of ...)
+# and a compatibility string (documented in JSON-Schema-Test-Suite:validation/README.md),
+# returns a boolean indicating whether the version is accomodated by the compatibility string.
+sub compatible ($class, $test_version, $compatibility) {
+  return 1 if not length $compatibility;  # undef and ''
+
+  # 'compatibility' strings use the numeric form of each version
+  $test_version = $specification_versions{$test_version}
+    // die 'no mapping for version ', $test_version;
+
+  my $valid;
+  foreach my $entry (split /,/, $compatibility) {
+    my ($operator, $version) = ($entry =~ /^(|<=|=)(\d+)\z/a);
+
+    $valid = $operator eq '' ? $test_version >= $version
+      : $operator eq '<=' ? $test_version <= $version
+      : $operator eq '=' ? $test_version == $version
+      : die "invalid operator: $operator";
+
+    # disregard entries greater than testing version
+    last if $test_version <= $version;
+  }
+
+  return $valid;
+}
+
 1;
 __END__
 
@@ -603,7 +643,7 @@ __END__
 =for stopwords validators Schemas ANDed ORed TODO
 
 =for :footer
-=for Pod::Coverage BUILDARGS BUILD json_decoder METASCHEMA
+=for Pod::Coverage BUILDARGS BUILD json_decoder METASCHEMA compatible
 
 =head1 SYNOPSIS
 
