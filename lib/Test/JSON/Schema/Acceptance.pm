@@ -493,8 +493,15 @@ sub _build__test_data ($self) {
       return if any { $self->test_dir->child($_)->subsumes($path) } $self->skip_dir->@*;
       return if not $path->is_file;
       return if $path !~ /\.json$/;
+
       my $data = $self->json_deserialize($path->slurp_raw);
+      if (ref $data eq 'HASH') {  # presumably this is the "unify" format
+        return if not %$data;
+        $data = $data->{tests};   # below this point, both formats are the same
+      }
+
       return if not @$data; # placeholder files for renamed tests
+
       my $file = $path->relative($self->test_dir);
       push @test_groups, [
         scalar(split('/', $file)),
