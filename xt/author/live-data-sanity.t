@@ -23,7 +23,7 @@ my $test_dir = path(File::ShareDir::dist_dir('Test-JSON-Schema-Acceptance'), 'te
 
 foreach my $draft (sort $test_dir->children) {
   $draft = $draft->basename;
-  next if $draft eq 'draft-next';
+  next if $draft eq 'v1';
   my $accepter = Test::JSON::Schema::Acceptance->new(specification => $draft);
   my $exception;
   try {
