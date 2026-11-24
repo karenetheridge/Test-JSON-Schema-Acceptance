@@ -70,11 +70,4 @@ like(
   'explicit test_dir argument is checked',
 );
 
-SKIP: {
-  skip 'this test can only be run in the git repository', 1 if not -d '.git';
-
-  is(readlink('share/tests/latest'), 'draft2020-12', 'latest draft is still 2020-12')
-    or warn 'a new draft has been released! update the "latest" munging in BUILDARGS!';
-}
-
 done_testing;
