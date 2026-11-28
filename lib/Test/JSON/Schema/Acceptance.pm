@@ -195,6 +195,10 @@ sub acceptance {
     );
   }
 
+  # legacy format: used with the "add_resource" option
+  # unify format: used when "externalSchemas" is specified in a test group
+  $options->{add_resource} //= sub { $ctx->note('warning: add_resource sub is missing, but required for this test') };
+
   $ctx->note('running tests in '.$self->test_dir.' against '
     .($self->_has_specification ? $self->specification : 'unknown version').'...');
   my $tests = $self->_test_data;
@@ -247,6 +251,14 @@ sub acceptance {
           and not $self->compatible($self->specification, $test_group->{compatibility})) {
         $results{incompatible} += $test_group->{tests}->@*;
         next;
+      }
+
+      if (exists $test_group->{externalSchemas}) {
+        foreach my $uri (keys $test_group->{externalSchemas}->%*) {
+          $options->{add_resource}->($uri => $test_group->{externalSchemas}{$uri},
+            # ensure the evaluator parses this resource using its specified version
+            specification_version => $self->specification);
+        }
       }
 
       my $schema_fails;
@@ -491,6 +503,7 @@ has _test_data => (
              description => Str,
              comment => Optional[Str],
              compatibility => Optional[Str->where('/^(?:<=|=)?[0-9]+(?:,(?:<=|=)?[0-9]+)*\z/')],
+             externalSchemas => Optional[HashRef[$schema_type]],
              schema => $schema_type,
              tests => ArrayRef[Dict[
                # id => Optional[Str],
@@ -858,8 +871,8 @@ Exactly one of L</validate_data> or L</validate_json_string> is required.
 
 =head3 add_resource
 
-Optional. A subroutine reference, which will be called at the start of L</acceptance> multiple
-times, with the arguments:
+Optional. A subroutine reference, which may be called one or more times before a test is executed,
+, with the arguments:
 
 =for :list
 * a URI (string): the canonical uri to use for the new resource
@@ -867,10 +880,6 @@ times, with the arguments:
   associated with that URI, for use in some tests that use additional resources (see above).
 * a list of key-value pairs (optional), containing additional options to be passed to the
   subroutine: keys currently limited to C<specification_version>.
-
-If you do
-not provide this option, you will be responsible for ensuring that those additional resources are
-made available to your implementation for the successful execution of the tests that rely on them.
 
 For more information, see <https://json-schema.org/draft/2020-12/json-schema-core.html#rfc.section.9.1.2>.
 
