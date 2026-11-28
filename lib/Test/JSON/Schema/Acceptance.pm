@@ -349,10 +349,11 @@ sub _run_test ($self, $filename, $test_group, $test, $options) {
       my ($result_bool, $result, $schema_before, $data_before, $schema_after, $data_after);
       try {
         ($schema_before, $data_before) = map $self->json_serialize($_), $schema, $data;
+        my %opts = $test_group->{tags} ? $test_group->%{tags} : ();
 
         ($result_bool, $result) = $options->{validate_data}
-          ? $options->{validate_data}->($schema, $data)
-          : $options->{validate_json_string}->($schema, $self->json_serialize($data));
+          ? $options->{validate_data}->($schema, $data, %opts)
+          : $options->{validate_json_string}->($schema, $self->json_serialize($data), %opts);
 
         ($schema_after, $data_after) = map $self->json_serialize($_), $schema, $data;
 
@@ -364,7 +365,8 @@ sub _run_test ($self, $filename, $test_group, $test, $options) {
           $ctx->fail('evaluation result is incorrect', 'expected '.$expected.'; got '.($result_bool ? 'true' : 'false'));
           $ctx->${ $self->verbose ? \'diag' : \'note' }('schema: '.$self->json_prettyprint($schema));
           $ctx->${ $self->verbose ? \'diag' : \'note' }('data: '.$self->json_prettyprint($data)
-            .(ref $data ? 'reference to '.ref $data : ''));
+            .(ref $data ? '(data is a reference to '.ref($data).')' : ''));
+          $ctx->${ $self->verbose ? \'diag' : \'note' }('using options: '.$self->json_prettyprint(\%opts)) if keys %opts;
 
           # for backwards compatibility, if only one value is returned, it might be possible to
           # jsonify it to access the full results
@@ -503,6 +505,7 @@ has _test_data => (
              description => Str,
              comment => Optional[Str],
              compatibility => Optional[Str->where('/^(?:<=|=)?[0-9]+(?:,(?:<=|=)?[0-9]+)*\z/')],
+             tags => Optional[ArrayRef[Str]], # for now, just 'format-annotation', 'format-assertion'
              externalSchemas => Optional[HashRef[$schema_type]],
              schema => $schema_type,
              tests => ArrayRef[Dict[
@@ -692,7 +695,7 @@ In the JSON::Schema::Modern module, a test could look like the following:
   my $accepter = Test::JSON::Schema::Acceptance->new(specification => 'draft7');
 
   $accepter->acceptance(
-    validate_data => sub ($schema, $input_data) {
+    validate_data => sub ($schema, $input_data, %options) {
       return JSON::Schema::Modern->new($schema)->validate($input_data);
     },
     todo_tests => [ { file => 'dependencies.json' } ],
@@ -842,8 +845,12 @@ Available options are:
 
 =head3 validate_data
 
-A subroutine reference, which is passed two arguments: the JSON Schema, and the B<inflated> data
+A subroutine reference, which is passed at least two arguments: the JSON Schema, and the B<inflated> data
 structure to be validated. This is the main entry point to your JSON Schema library being tested.
+Additional options are in the form of a hash, which may convey additional information to your test
+harness. In the new "unify" format, this currently consists of just "tags", an array indicating
+either "format-annotation" or "format-assertion". (See the documentation in the F<share/> directory
+for more information.)
 
 The subroutine can return either one value or two:
 
@@ -856,7 +863,7 @@ Either L</validate_data> or L</validate_json_string> is required.
 
 =head3 validate_json_string
 
-A subroutine reference, which is passed two arguments: the JSON Schema, and the B<JSON string>
+A subroutine reference, which is passed at least two arguments: the JSON Schema, and the B<JSON string>
 containing the data to be validated. This is an alternative to L</validate_data> above, if your
 library only accepts JSON strings.
 

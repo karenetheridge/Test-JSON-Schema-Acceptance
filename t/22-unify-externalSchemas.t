@@ -20,7 +20,7 @@ my $accepter = Test::JSON::Schema::Acceptance->new(test_dir => 't/tests/external
 my %additional_resources;
 
 $accepter->acceptance(
-  validate_data => sub ($schema, $data) {
+  validate_data => sub ($schema, $data, %) {
     return 1; # all schemas evaluate to true here
   },
   add_resource => sub ($uri, $schema, %options) {
