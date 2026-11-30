@@ -37,7 +37,7 @@ use namespace::clean;
 
 # specification version => metaschema URI
 use constant METASCHEMA => {
-  'v1'            => 'https://json-schema.org/v1',
+  'v1'            => 'https://json-schema.org/v1',    # in legacy format only
   'draft2020-12'  => 'https://json-schema.org/draft/2020-12/schema',
   'draft2019-09'  => 'https://json-schema.org/draft/2019-09/schema',
   'draft7'        => 'http://json-schema.org/draft-07/schema#',
@@ -55,6 +55,7 @@ has specification => (
   predicate => '_has_specification',
 );
 
+# only used for legacy tests, to determine which remotes/ directories should be added
 has supported_specifications => (
   is => 'ro',
   isa => ArrayRef[$spec_type],
@@ -62,7 +63,6 @@ has supported_specifications => (
   default => sub { [ shift->specification ] },
 );
 
-# this comes from the tests/<spec version> directories in the JSON-Schema-Test-Suite repository
 has test_dir => (
   is => 'ro',
   isa => InstanceOf['Path::Tiny'],
@@ -166,6 +166,7 @@ sub acceptance {
 
   my $ctx = Test2::API::context;
 
+  # this code path is only used for the legacy test format (pre-2027)
   if ($options->{add_resource} and -d $self->additional_resources) {
     # this is essentially what `bin/jsonschema_suite remote` does: resolves the filename against the
     # base uri to determine the absolute schema location of each resource.
@@ -177,7 +178,7 @@ sub acceptance {
         return if not $path->is_file or $path !~ /\.json$/;
 
         # version-specific resources are stored in a subdirectory by version:
-        # skip resource files that are marked as being for an unsupported draft
+        # skip resource files that are marked as being for an unsupported version
         my $relative_path = $path->relative($self->additional_resources);
         my ($topdir, $rest) = split qr{/}, $relative_path, 2;
         return if $topdir =~ /^(?:draft(?:[3467]|2019-09|2020-12)|v1)\z/ and not grep $topdir eq $_, $self->supported_specifications->@*;
@@ -208,6 +209,7 @@ sub acceptance {
 
   foreach my $one_file (@$tests) {
     my %results;
+
     next if $options->{tests} and $options->{tests}{file}
       and not grep $_ eq $one_file->{file},
         (ref $options->{tests}{file} eq 'ARRAY'
@@ -495,11 +497,12 @@ my $json_bool_type = InstanceOf[qw(JSON::XS::Boolean Cpanel::JSON::XS::Boolean J
 
 my $schema_type = $json_bool_type|HashRef;
 
+# syntax of each file is defined by JSON-Schema-Test-Suite:validation/validation-test-schema.json
 has _test_data => (
   is => 'lazy',
-  isa => ArrayRef[Dict[
-           file => InstanceOf['Path::Tiny'],
-           json => ArrayRef[Dict[
+  isa => ArrayRef[Dict[                             # $one_file
+           file => InstanceOf['Path::Tiny'],        # the test file
+           json => ArrayRef[Dict[                   # $test_group - 'tests' in each test file
              # id => Optional[Str],
              # specification => Optional[Str],
              description => Str,
@@ -508,14 +511,16 @@ has _test_data => (
              tags => Optional[ArrayRef[Str]], # for now, just 'format-annotation', 'format-assertion'
              externalSchemas => Optional[HashRef[$schema_type]],
              schema => $schema_type,
-             tests => ArrayRef[Dict[
-               # id => Optional[Str],
+             tests => ArrayRef[Dict[                # $tests
+               # id => Optional[Str],               # legacy only
                data => Any,
                description => Str,
                comment => Optional[Str],
                valid => $json_bool_type,
                Slurpy[Any],
              ]],
+             # specification => Dict[...] -- in the future, we could provide this information
+             # as a note() when the test fails
              Slurpy[Any],
            ]],
          ]],
@@ -757,7 +762,7 @@ Possible values are:
 * C<draft2019-09>
 * C<draft2020-12>
 * C<latest> (alias for C<draft2020-12>)
-* C<v1>
+* C<v1> (legacy test format only)
 
 The default is C<latest>, but in the synopsis example, L<JSON::Schema::Modern> is testing draft 7
 compliance.
@@ -768,14 +773,19 @@ maps to C<draft3> through C<draft7>.)
 =head2 supported_specifications
 
 The version(s) that the implementation supports; used to skip adding remote resources that reference
-unsupported schema versions (for cross-schema tests). Defaults to C<< [ $self->specification ] >>.
+unsupported schema versions (for cross-schema tests).
+
+Only used for legacy tests (before the "unify" conversion), i.e. data bundled with versions to 1.041
+inclusive.
+
+Defaults to C<< [ $self->specification ] >>.
 
 =head2 test_dir
 
-Instead of specifying a draft specification to test against, which will select the most appropriate
+Instead of specifying a specification version to test against, which will select the most appropriate
 tests, you can pass in the name of a directory of tests to run directly. Files in this directory
 should be F<.json> files following the format described in
-L<https://github.com/json-schema-org/JSON-Schema-Test-Suite/blob/main/README.md>.
+L<https://github.com/json-schema-org/JSON-Schema-Test-Suite/blob/main/validation/README.md>.
 
 =head2 additional_resources
 
@@ -785,6 +795,9 @@ L</test_dir>; otherwise, you need to supply it yourself, if any tests require it
 containing C<< {"$ref": "http://localhost:1234/foo.json/#a/b/c"} >>). If you supply an
 L</add_resource> value to L</acceptance> (see below), this will be done for you.
 
+Only used for legacy tests (before the "unify" conversion), i.e. data bundled with versions to 1.041
+inclusive.
+
 =head2 verbose
 
 Optional. When true, prints version information and the test result table such that it is visible
@@ -793,12 +806,13 @@ during C<make test> or C<prove>.
 =head2 include_optional
 
 Optional. When true, tests in subdirectories (most notably F<optional/> are also included.
+Defaults to false.
 
 =head2 skip_dir
 
 Optional. Pass a string or arrayref consisting of relative path name(s) to indicate directories
 (within the test directory as specified above with L</specification> or L</test_dir>) which will be
-skipped. Note that this is only useful currently with C<< include_optional => 1 >>, as otherwise all
+skipped. Note that this is only useful with C<< include_optional => 1 >>, as otherwise all
 subdirectories would be skipped anyway.
 
 =head2 results
