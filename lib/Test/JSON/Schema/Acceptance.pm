@@ -38,6 +38,7 @@ use namespace::clean;
 # specification version => metaschema URI
 use constant METASCHEMA => {
   'v1'            => 'https://json-schema.org/v1',    # in legacy format only
+  'proposal'      => undef,                           # no published schema yet (?)
   'draft2020-12'  => 'https://json-schema.org/draft/2020-12/schema',
   'draft2019-09'  => 'https://json-schema.org/draft/2019-09/schema',
   'draft7'        => 'http://json-schema.org/draft-07/schema#',
@@ -763,6 +764,7 @@ Possible values are:
 * C<draft2020-12>
 * C<latest> (alias for C<draft2020-12>)
 * C<v1> (legacy test format only)
+* C<proposal> ("unify" test format only)
 
 The default is C<latest>, but in the synopsis example, L<JSON::Schema::Modern> is testing draft 7
 compliance.
