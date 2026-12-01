@@ -119,7 +119,7 @@ has results => (
   init_arg => undef,
   isa => ArrayRef[Dict[
            file => InstanceOf['Path::Tiny'],
-           map +($_ => PositiveOrZeroInt), qw(pass todo_fail fail),
+           map +($_ => PositiveOrZeroInt), qw(incompatible pass todo_fail fail),
          ]],
 );
 
@@ -243,8 +243,11 @@ sub acceptance {
           }
           $options->{skip_tests}->@*;
 
-      next if exists $test_group->{compatibility}
-        and not $self->compatible($self->specification, $test_group->{compatibility});
+      if (exists $test_group->{compatibility}
+          and not $self->compatible($self->specification, $test_group->{compatibility})) {
+        $results{incompatible} += $test_group->{tests}->@*;
+        next;
+      }
 
       my $schema_fails;
       if ($self->test_schemas) {
@@ -297,7 +300,11 @@ sub acceptance {
       }
     }
 
-    push @results, { file => $one_file->{file}, pass => 0, 'todo_fail' => 0, fail => 0, %results };
+    push @results, {
+      file => $one_file->{file},
+      (map +($_ => 0), qw(incompatible pass todo_fail fail)),
+      %results,
+    };
   }
 
   $self->_set_results(\@results);
@@ -593,17 +600,26 @@ sub _build_results_text ($self) {
   push @lines, _pad('optional tests included:', $self->include_optional ? 'yes' : 'no');
   push @lines, map _pad('skipping directory:', $_), $self->skip_dir->@*;
 
-  push @lines, '';
-  my $length = max(40, map length $_->{file}, $self->results->@*);
+  # filename                           incompatible  pass  todo-fail  fail
+  # ----------------------------------------------------------------------
+  # foo.json                                   xxxx xxxxx       xxxx  xxxx
+  # ----------------------------------------------------------------------
+  # TOTAL                                      xxxx xxxxx       xxxx  xxxx
+  # 1234567890123456789012345678901234567890123456789012345678901234567890
+  #                                          |    |     |          |     |
 
-  push @lines, sprintf('%-'.$length.'s  pass  todo-fail  fail', 'filename');
-  push @lines, '-'x($length + 23);
-  push @lines, map sprintf('%-'.$length.'s % 5d       % 4d  % 4d', $_->@{qw(file pass todo_fail fail)}),
+  push @lines, '';
+
+  my $pad = max(42, map length $_->{file}, $self->results->@*);
+
+  push @lines, sprintf('%-'.($pad-9).'s  incompatible  pass  todo-fail  fail', 'filename');
+  push @lines, '-'x(70-42+$pad);
+  push @lines, map sprintf('%-'.$pad.'s % 4d % 5d       % 4d  % 4d', $_->@{qw(file incompatible pass todo_fail fail)}),
     $self->results->@*;
 
-  my $total = +{ map do { my $type = $_; $type => sum0(map $_->{$type}, $self->results->@*) }, qw(pass todo_fail fail) };
-  push @lines, '-'x($length + 23);
-  push @lines, sprintf('%-'.$length.'s % 5d      % 5d % 5d', 'TOTAL', $total->@{qw(pass todo_fail fail)});
+  my $total = +{ map do { my $type = $_; $type => sum0(map $_->{$type}, $self->results->@*) }, qw(incompatible pass todo_fail fail) };
+  push @lines, '-'x(70-42+$pad);
+  push @lines, sprintf('%-'.($pad-1).'s % 5d % 5d      % 5d % 5d', 'TOTAL', $total->@{qw(incompatible pass todo_fail fail)});
 
   return join("\n", @lines, '');
 }

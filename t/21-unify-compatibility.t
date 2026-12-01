@@ -22,7 +22,7 @@ my $line;
 my $parser = SchemaParser->new;
 
 my $sub = sub {
-  $accepter->acceptance(sub ($schema, $data_string) {
+  $accepter->acceptance(sub ($schema, $data_string, %) {
     return $parser->validate_json_string($data_string, $schema);
   # we didn't adjust level, so test appears to originate where the subref ends
   }); $line = __LINE__ - ($::use_block_end ? 0 : 3);
@@ -48,6 +48,20 @@ sub compatibility_test ($spec_version, $test_count) {
     'tests pass for checking schemas that test for boolean type',
   )
   or diag "all failing tests:\n", join("\n", failing_test_names($events));
+
+  my $incompatible = $spec_version eq 'draft7' ? 2 : 0;
+  my $pass = $spec_version eq 'draft7' ? 2 : 4;
+  like(
+    ($accepter->results_text =~ s/^.*(^filename)/$1/rms),
+    <<"TEXT",
+filename                           incompatible  pass  todo-fail  fail
+----------------------------------------------------------------------
+boolean.json                                  $incompatible     $pass          0     0
+----------------------------------------------------------------------
+TOTAL                                         $incompatible     $pass          0     0
+TEXT
+    'results table looks correct',
+  );
 }
 
 

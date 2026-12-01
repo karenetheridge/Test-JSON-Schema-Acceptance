@@ -26,9 +26,9 @@ foreach my $test (
   # match tests in this file
   { todo_count => 0, skip_tests => [ { file => 'foo.json' } ],
     results => [
-      { file => str('bar.json'), pass => 0, todo_fail => 0, fail => 9 },
-      { file => str('baz.json'), pass => 3, todo_fail => 0, fail => 0 },
-      { file => str('foo.json'), pass => 0, todo_fail => 0, fail => 0 },
+      { file => str('bar.json'), incompatible => 0, pass => 0, todo_fail => 0, fail => 9 },
+      { file => str('baz.json'), incompatible => 0, pass => 3, todo_fail => 0, fail => 0 },
+      { file => str('foo.json'), incompatible => 0, pass => 0, todo_fail => 0, fail => 0 },
     ],
   },
 ) {
