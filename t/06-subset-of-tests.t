@@ -98,6 +98,7 @@ foreach my $test (
       map +(
         $count->[$_] ? +{
           file => str([ qw(bar.json baz.json foo.json) ]->[$_]),
+          incompatible => 0,
           pass => ($_ ? 0+$count->[$_] : 0),
           todo_fail => 0,
           fail => ($_ ? 0 : 0+$count->[$_]),

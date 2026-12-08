@@ -1,6 +1,7 @@
 # vim: set ts=8 sts=2 sw=2 tw=100 et :
 use strict;
 use warnings;
+use 5.020;
 use strictures 2;
 use stable 0.031 'postderef';
 use experimental 'signatures';
@@ -11,16 +12,26 @@ no if "$]" >= 5.033001, feature => 'multidimensional';
 no if "$]" >= 5.033006, feature => 'bareword_filehandles';
 no if "$]" >= 5.041009, feature => 'smartmatch';
 
-use Test::File::ShareDir -share => { -dist => { 'Test-JSON-Schema-Acceptance' => 'share' } };
 use Test::JSON::Schema::Acceptance;
-
 use lib 't/lib';
 use Helper;
 
-my $accepter = Test::JSON::Schema::Acceptance->new(specification => 'draft2020-12');
+my $accepter = Test::JSON::Schema::Acceptance->new(test_dir => 't/tests/tags');
+my %validate_options;
 
-ok($accepter->additional_resources->is_dir, 'additional_resources directory exists');
+$accepter->acceptance(
+  validate_data => sub ($schema, $data, %options) {
+    %validate_options = %options;
+    return 1; # all schemas evaluate to true here
+  },
+);
 
-ok($accepter->additional_resources->child('integer.json')->is_file, 'integer.json file exists');
+cmp_result(
+  \%validate_options,
+  {
+    tags => [ 'foo', 'bar' ],
+  },
+  'validate_data sub gets "tags" in its options hash',
+);
 
 done_testing;
