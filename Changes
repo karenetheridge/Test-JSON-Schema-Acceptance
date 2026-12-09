@@ -1,6 +1,6 @@
 Revision history for Test-JSON-Schema-Acceptance
 
-{{$NEXT}}
+1.043     2026-12-09 23:26:09Z (TRIAL RELEASE)
         - now deleting old test files from the sharedir at install time,
           via some scary monkeypatching of ExtUtils::MakeMaker
 

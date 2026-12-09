@@ -10,7 +10,9 @@ Test::JSON::Schema::Acceptance - Acceptance testing for JSON-Schema based valida
 
 =head1 VERSION
 
-version 1.042
+version 1.043
+
+This is a trial release!
 
 =head1 SYNOPSIS
 
