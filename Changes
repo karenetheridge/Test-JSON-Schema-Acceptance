@@ -1,6 +1,8 @@
 Revision history for Test-JSON-Schema-Acceptance
 
 {{$NEXT}}
+        - now deleting old test files from the sharedir at install time,
+          via some scary monkeypatching of ExtUtils::MakeMaker
 
 1.042     2026-12-08 22:01:51Z
         - updated test suite:
