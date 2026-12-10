@@ -9,14 +9,12 @@ sub mvp_multivalue_args { qw(remove_from_share) };
 around _build_share_dir_block => sub {
   my ($orig, $self) = (shift, shift);
 
-  my @makefile_pl_lines = ( <<'CODE',
+  my @makefile_pl_lines = (<<'CODE',
 {
   # inserted via inc/MakeMaker.pm
-  no strict 'refs';
-  no warnings 'redefine';
-  my $orig = *{'ExtUtils::MM_Unix::install'}{CODE};
-  *{'ExtUtils::MM_Unix::install'} = sub {
-  return <<'MAKE_INSTALL'.$orig->(@_);
+  package MY;
+  sub install {
+    return <<'MAKE_INSTALL'.shift->SUPER::install(@_);
 CODE
     'pure_perl_install :: all',
     (map
@@ -32,7 +30,7 @@ CODE
       $self->remove_from_share->@*),
 <<'CODE',
 MAKE_INSTALL
-  };
+  }
 }
 CODE
   );
