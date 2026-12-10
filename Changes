@@ -1,5 +1,7 @@
 Revision history for Test-JSON-Schema-Acceptance
 
+{{$NEXT}}
+
 1.044     2026-12-10 20:02:19Z (TRIAL RELEASE)
         - make the Makefile.PL hackery a little cleaner
 
